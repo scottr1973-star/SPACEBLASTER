@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Star Swarm — Definitive 2025 Rebuild</title>
+<style>
+  :root{
+    --bg1:#050a14;--bg2:#0a1326;--ui:#0f1a30;--line:#1f2a44;--ink:#eaf2ff;
+    --accent:#22d3ee;--accent2:#a78bfa;--gold:#fbbf24;--danger:#f43f5e;--ok:#34d399;
+  }
+  html,body{height:100%;margin:0;overflow:hidden;background:radial-gradient(1200px 800px at 50% -200px,#0a142a,#04070e);
+    color:var(--ink);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial}
+  canvas{display:block;width:100vw;height:100vh;background:linear-gradient(180deg,var(--bg1),var(--bg2));}
+  header{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:center;gap:.7rem;z-index:10}
+  .pill{background:linear-gradient(180deg,#0f1a2e,#0e1729);border:1px solid var(--line);border-radius:999px;padding:.46rem .9rem;box-shadow:0 8px 24px #0007;font-weight:800}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);z-index:20}
+  .panel{background:linear-gradient(180deg,#0f172a,#0b1324);border:1px solid var(--line);
+    box-shadow:0 12px 40px #0008, inset 0 0 40px #0a1220;padding:2rem;border-radius:18px;max-width:720px;width:min(92vw,720px);text-align:center}
+  .btn{display:inline-flex;align-items:center;justify-content:center;margin-top:.7rem;padding:.9rem 1.2rem;border:none;border-radius:14px;font-weight:900;cursor:pointer;color:#021118;background:linear-gradient(90deg,#4ade80,#22d3ee);box-shadow:0 10px 26px #22d3ee33, inset 0 0 0 1px #ffffff22;text-decoration:none}
+  .btn.alt{background:linear-gradient(90deg,#22d3ee,#a78bfa)}
+  .btn.warn{background:linear-gradient(90deg,#fbbf24,#f472b6)}
+  .hidden{display:none!important}
+  /* Mobile controls */
+  .hud{position:fixed;inset:0;pointer-events:none}
+  .pad{position:absolute;bottom:16px;left:14px;display:grid;grid-template-columns:60px 60px 60px;grid-auto-rows:60px;gap:10px;pointer-events:auto}
+  .pad button,.fire button{background:linear-gradient(180deg,#0f1a2e,#0b1527);border:1px solid var(--line);color:#cfe9ff;border-radius:16px;box-shadow:0 8px 24px #0008;backdrop-filter:blur(6px);font-weight:900}
+  .pad button:active,.fire button:active{transform:translateY(1px)}
+  .fire{position:absolute;bottom:16px;right:14px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+  .fire .shoot{width:110px;height:60px}
+  .fire .missile{width:110px;height:60px;background:linear-gradient(90deg,#ffedd5,#fb7185);color:#1a0b0b}
+  .meter{position:absolute;right:14px;bottom:150px;min-width:120px;background:linear-gradient(180deg,#0f1a2e,#0c1629);border:1px solid var(--line);border-radius:12px;padding:6px 12px;pointer-events:none}
+  .meter b{display:block;font-size:12px;opacity:.9;margin-bottom:4px}
+  .bar{height:8px;background:#12203a;border-radius:999px;overflow:hidden}
+  .bar > span{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#a78bfa)}
+</style>
+</head>
+<body>
+<header>
+  <span class="pill">Score <strong id="score">0</strong></span>
+  <span class="pill">Lives <strong id="lives">3</strong></span>
+  <span class="pill">Round <strong id="round">0</strong></span>
+  <span class="pill">Missiles <strong id="mx">7</strong></span>
+</header>
+<canvas id="game"></canvas>
+
+<!-- Splash -->
+<section class="overlay" id="splash">
+  <div class="panel">
+    <h1 style="margin:0 0 .5rem;letter-spacing:.5px">STAR SWARM</h1>
+    <p style="opacity:.9;margin:.2rem 0 1.1rem">A modern, 2025-grade arcade shooter. Bright, beveled ships. Lasers are infinite.
+      Missiles come in batches of 7 and replenish every 7 seconds. Survive <b>100 rounds</b>.</p>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center">
+      <a class="btn" href="https://cash.app/$GrooveTime100" target="_blank" rel="noopener">Cash App</a>
+      <a class="btn alt" href="https://www.paypal.me/GrooveTime100" target="_blank" rel="noopener">PayPal</a>
+      <a class="btn warn" href="https://venmo.com/u/GrooveTime100" target="_blank" rel="noopener">Venmo</a>
+    </div>
+    <button class="btn" id="btnStart">Start Game</button>
+  </div>
+</section>
+
+<!-- Game Over -->
+<section class="overlay hidden" id="gameover">
+  <div class="panel">
+    <h2 style="margin:0 0 .6rem">Game Over</h2>
+    <p style="opacity:.9">Final Score: <strong id="finalScore">0</strong></p>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;margin-top:.6rem">
+      <a class="btn" href="https://cash.app/$GrooveTime100" target="_blank" rel="noopener">Cash App</a>
+      <a class="btn alt" href="https://www.paypal.me/GrooveTime100" target="_blank" rel="noopener">PayPal</a>
+      <a class="btn warn" href="https://venmo.com/u/GrooveTime100" target="_blank" rel="noopener">Venmo</a>
+    </div>
+    <button class="btn" id="btnAgain">Play Again</button>
+  </div>
+</section>
+
+<!-- Mobile HUD -->
+<div class="hud" id="hud">
+  <div class="pad" aria-label="Move pad">
+    <button id="up">▲</button>
+    <button id="noop1" disabled></button>
+    <button id="right">▶</button>
+    <button id="left">◀</button>
+    <button id="down">▼</button>
+    <button id="noop2" disabled></button>
+  </div>
+  <div class="fire">
+    <button class="shoot" id="btnLaser">LASER</button>
+    <button class="missile" id="btnMissile">MISSILE</button>
+  </div>
+  <div class="meter"><b>Missile Reload</b><div class="bar"><span id="reload" style="width:100%"></span></div></div>
+</div>
+
+<script>
+(() => {
+  // ===== Core Setup
+  const C = document.getElementById('game');
+  const X = C.getContext('2d');
+  const UI = {
+    score: document.getElementById('score'),
+    lives: document.getElementById('lives'),
+    round: document.getElementById('round'),
+    mx: document.getElementById('mx'),
+    final: document.getElementById('finalScore'),
+    reload: document.getElementById('reload'),
+  };
+  const SPL = document.getElementById('splash');
+  const GOV = document.getElementById('gameover');
+
+  function fit(){ C.width = innerWidth; C.height = innerHeight; }
+  fit(); addEventListener('resize', fit);
+
+  // ===== Starfield
+  const stars = Array.from({length:260},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,z:Math.random()*2+0.5}))
+  function drawStars(){
+    X.save();
+    for(const s of stars){
+      s.y += s.z * 0.35; if(s.y > C.height) s.y = 0;
+      X.globalAlpha = 0.25 * s.z; X.fillStyle = '#fff';
+      X.fillRect(s.x, s.y, 1+s.z, 1+s.z);
+    }
+    X.restore();
+  }
+
+  // ===== Audio (gesture-gated)
+  let AC, pewBuf, boomBuf;
+  function initAudio(){
+    if(AC) return; AC = new (window.AudioContext||window.webkitAudioContext)();
+    function tone(freq,ms,decay=0.15){ const o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=freq; o.connect(g); g.connect(AC.destination); g.gain.value=0.15; g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+ms/1000*decay); o.start(); o.stop(AC.currentTime+ms/1000); }
+    return {
+      pew: ()=>tone(880,120),
+      missile: ()=>tone(240,160),
+      boom: ()=>tone(120,220,0.25)
+    };
+  }
+  let SFX = null;
+
+  // ===== Game State
+  let playing=false, score=0, lives=3, round=0;
+  let player=null, lasers=[], missiles=[], enemies=[], enemyShots=[];
+  let missileBatch=7, missileTimer=0, missileCooldown=7; // seconds
+
+  function createPlayer(){ return {x:C.width/2, y:C.height-90, w:56, h:60, speed:6, vy:4}; }
+
+  function reset(){
+    score=0; lives=3; round=0; missiles.length=0; lasers.length=0; enemies.length=0; enemyShots.length=0;
+    missileBatch=7; missileTimer=0; UI.mx.textContent = missileBatch;
+    player = createPlayer();
+    UI.score.textContent=score; UI.lives.textContent=lives; UI.round.textContent=round;
+  }
+
+  function startGame(){
+    if(!SFX) SFX = initAudio();
+    reset(); playing=true; SPL.classList.add('hidden'); GOV.classList.add('hidden'); nextRound();
+  }
+  function endGame(){ playing=false; UI.final.textContent = score; GOV.classList.remove('hidden'); }
+
+  document.getElementById('btnStart').addEventListener('click', startGame, {passive:true});
+  document.getElementById('btnAgain').addEventListener('click', startGame, {passive:true});
+  C.addEventListener('pointerdown', ()=>{ if(!playing) startGame(); else shootLaser(); }, {passive:true});
+
+  // ===== Rounds & Spawns
+  function nextRound(){
+    round++; if(round>100){ endGame(); return; } UI.round.textContent = round;
+    spawnRound(round);
+  }
+
+  function spawnRound(r){
+    enemies.length=0; enemyShots.length=0; lasers.length=0; missiles.length=0;
+    const groups = Math.min(3 + Math.floor(r/10), 8);
+    const perGroup = Math.min(4 + Math.floor(r*0.25), 12);
+    const baseVy = 0.8 + Math.min(0.025*r, 2.0);
+    const spacingX = C.width/(perGroup+1);
+    const colors = ['#60a5fa','#34d399','#f472b6','#fbbf24','#a78bfa','#22d3ee'];
+    for(let g=0; g<groups; g++){
+      const pattern = g%3; // 0 V, 1 sine, 2 zig
+      const yOffset = -60 - g*120;
+      for(let i=0;i<perGroup;i++){
+        const x = spacingX*(i+1);
+        const t = (i+g)%3; // ship type
+        const hp = Math.random() < Math.min(0.2 + r*0.005, 0.6) ? 2 + (r>60?1:0) : 1;
+        enemies.push({
+          x, y:yOffset - Math.random()*120, t, c:colors[(i+2*g)%colors.length],
+          vy: baseVy * (0.9 + Math.random()*0.2),
+          hp, max:hp, timer:Math.random()*999, pattern
+        });
+      }
+    }
+  }
+
+  // ===== Rendering
+  function drawPlayer(){ if(!player) return; X.save(); X.translate(player.x,player.y);
+    // Wings + hull
+    const hull=X.createLinearGradient(0,-28,0,32); hull.addColorStop(0,'#c8f4ff'); hull.addColorStop(1,'#33c4ff');
+    X.fillStyle=hull; X.strokeStyle='#73e3ffcc'; X.lineWidth=2; X.shadowColor='#0007'; X.shadowBlur=10;
+    X.beginPath(); X.moveTo(0,-30); X.lineTo(-20,14); X.lineTo(0,30); X.lineTo(20,14); X.closePath(); X.fill(); X.stroke();
+    // wings
+    const wing=X.createLinearGradient(-30,0,30,0); wing.addColorStop(0,'#9be8ff'); wing.addColorStop(1,'#22d3ee');
+    X.fillStyle=wing; X.beginPath(); X.moveTo(-34,6); X.lineTo(-8,14); X.lineTo(-16,24); X.closePath(); X.fill();
+    X.beginPath(); X.moveTo(34,6); X.lineTo(8,14); X.lineTo(16,24); X.closePath(); X.fill();
+    // thruster glow
+    X.shadowColor='#ff8c00'; X.shadowBlur=18; X.fillStyle='rgba(255,140,0,.9)'; X.beginPath(); X.ellipse(0,34,9,14,0,0,Math.PI*2); X.fill();
+    X.restore(); }
+
+  function drawEnemy(e){ X.save(); X.translate(e.x,e.y); X.shadowColor='#0008'; X.shadowBlur=10; X.lineWidth=2; X.strokeStyle='#ffffffaa';
+    const g=X.createLinearGradient(0,-18,0,18); g.addColorStop(0,'#fff'); g.addColorStop(1,e.c); X.fillStyle=g;
+    if(e.t===0){ // arrow fighter
+      X.beginPath(); X.moveTo(0,-18); X.lineTo(-22,10); X.lineTo(0,16); X.lineTo(22,10); X.closePath(); X.fill(); X.stroke();
+      // canards
+      X.fillStyle='#ffffff55'; X.fillRect(-18,-2,12,3); X.fillRect(6,-2,12,3);
+    } else if(e.t===1){ // oval drone
+      X.beginPath(); X.ellipse(0,0,22,16,0,0,Math.PI*2); X.fill(); X.stroke();
+      X.fillStyle='#ffffff66'; X.fillRect(-8,-6,16,3);
+    } else { // gunship
+      X.beginPath(); X.moveTo(-22,-14); X.lineTo(22,-14); X.lineTo(18,14); X.lineTo(-18,14); X.closePath(); X.fill(); X.stroke();
+      X.fillStyle='#ffffff66'; X.fillRect(-16,-6,32,4);
+    }
+    // HP bar
+    if(e.max>1){ X.fillStyle='#0008'; X.fillRect(-22,-24,44,6); X.fillStyle='#22d3ee'; X.fillRect(-22,-24,44*(e.hp/e.max),6); }
+    X.restore(); }
+
+  // Lasers & Missiles
+  function drawLasers(){ X.save(); X.shadowColor='#9be8ff'; X.shadowBlur=12; X.fillStyle='#d9fbff';
+    for(const b of lasers){ X.fillRect(b.x-2,b.y-22,4,22); }
+    X.restore(); }
+  function drawMissiles(){ X.save(); X.shadowColor='#ffb199'; X.shadowBlur=16; X.fillStyle='#ffd7cf';
+    for(const m of missiles){ X.beginPath(); X.moveTo(m.x, m.y-10); X.lineTo(m.x-3, m.y+10); X.lineTo(m.x+3, m.y+10); X.closePath(); X.fill(); }
+    X.restore(); }
+  function drawEnemyShots(){ X.save(); X.fillStyle='#ff9aa2'; for(const s of enemyShots){ X.fillRect(s.x-2,s.y-8,4,8); } X.restore(); }
+
+  // ===== Controls
+  const keys={left:false,right:false,up:false,down:false};
+  addEventListener('keydown',e=>{ if(!playing) return; if(e.code==='ArrowLeft') keys.left=true; if(e.code==='ArrowRight') keys.right=true; if(e.code==='ArrowUp') keys.up=true; if(e.code==='ArrowDown') keys.down=true; if(e.code==='Space') shootLaser(); if(e.code==='ShiftLeft'||e.code==='ShiftRight') shootMissile(); });
+  addEventListener('keyup',e=>{ if(e.code==='ArrowLeft') keys.left=false; if(e.code==='ArrowRight') keys.right=false; if(e.code==='ArrowUp') keys.up=false; if(e.code==='ArrowDown') keys.down=false; });
+
+  // Touch HUD
+  const id=(s)=>document.getElementById(s);
+  function bindHold(btn, set, val){ let t=null; const start=()=>{ set(true); t=setInterval(()=>{}, 50); }; const end=()=>{ set(false); if(t) clearInterval(t); };
+    btn.addEventListener('touchstart', e=>{e.preventDefault(); start();},{passive:false}); btn.addEventListener('touchend', end, {passive:true}); btn.addEventListener('touchcancel', end, {passive:true});
+    btn.addEventListener('mousedown', start); btn.addEventListener('mouseup', end); btn.addEventListener('mouseleave', end);
+  }
+  bindHold(id('left'), v=>keys.left=v);
+  bindHold(id('right'), v=>keys.right=v);
+  bindHold(id('up'), v=>keys.up=v);
+  bindHold(id('down'), v=>keys.down=v);
+  id('btnLaser').addEventListener('click', ()=>{ if(playing) shootLaser(); }, {passive:true});
+  id('btnMissile').addEventListener('click', ()=>{ if(playing) shootMissile(); }, {passive:true});
+
+  // ===== Shooting
+  function shootLaser(){ if(!player) return; lasers.push({x:player.x, y:player.y-30, v:14}); SFX && SFX.pew(); }
+  function shootMissile(){ if(!player) return; if(missileBatch<=0) return; missileBatch--; UI.mx.textContent=missileBatch; UI.reload.style.width = `${(missileBatch/7)*100}%`; missiles.push({x:player.x, y:player.y-34, v:10, seek:0}); SFX && SFX.missile(); }
+
+  // ===== Update
+  let last=performance.now();
+  function update(dt){ if(!playing) return;
+    // player move
+    if(keys.left) player.x -= player.speed; if(keys.right) player.x += player.speed; if(keys.up) player.y -= player.vy; if(keys.down) player.y += player.vy;
+    player.x = Math.max(30, Math.min(C.width-30, player.x));
+    const minY = C.height*0.6; const maxY = C.height-60; // limited vertical movement
+    player.y = Math.max(minY, Math.min(maxY, player.y));
+
+    // reload missiles
+    missileTimer += dt; if(missileTimer>=1000){ const steps=Math.floor(missileTimer/1000); missileTimer-=steps*1000; if(steps>0){
+        // accumulate; every 7s refill to 7
+        if((Date.now()/1000|0)%missileCooldown===0) { missileBatch=7; }
+        UI.mx.textContent=missileBatch; UI.reload.style.width = `${(missileBatch/7)*100}%`;
+      }}
+
+    // bullets
+    for(const b of lasers){ b.y -= b.v; }
+    lasers = lasers.filter(b=>b.y>-40);
+    // missiles seek nearest enemy lightly
+    for(const m of missiles){
+      let nearest=null, nd=1e9; for(const e of enemies){ const dx=e.x-m.x, dy=e.y-m.y; const d=dx*dx+dy*dy; if(d<nd){ nd=d; nearest=e; }}
+      if(nearest){ const dx=nearest.x-m.x; m.x += Math.sign(dx)*0.9; }
+      m.y -= m.v;
+    }
+    missiles = missiles.filter(m=>m.y>-50);
+
+    // enemies
+    for(const e of enemies){ e.timer+=dt; // motion patterns
+      if(e.pattern===1){ e.x += Math.sin((e.timer+e.x)*0.0025)*0.8; }
+      if(e.pattern===2){ e.x += Math.sin((e.timer+e.y)*0.008)*1.2; }
+      e.y += e.vy;
+      // enemy shooting chance increases with rounds
+      if(Math.random() < 0.001 + round*0.0005){ enemyShots.push({x:e.x, y:e.y+12, v:4+Math.min(round*0.05,4)}); }
+    }
+    // remove passed enemies
+    for(let i=enemies.length-1;i>=0;i--){ const e=enemies[i]; if(e.y> C.height+30){ enemies.splice(i,1); lives--; UI.lives.textContent=lives; if(lives<=0){ endGame(); return; } } }
+
+    // enemy shots
+    for(const s of enemyShots){ s.y += s.v; }
+    enemyShots = enemyShots.filter(s=>s.y < C.height+20);
+
+    // collisions
+    // player vs enemy shots
+    for(let i=enemyShots.length-1;i>=0;i--){ const s=enemyShots[i]; if(Math.abs(s.x-player.x)<16 && Math.abs(s.y-player.y)<24){ enemyShots.splice(i,1); lives--; UI.lives.textContent=lives; if(lives<=0){ endGame(); return; } }}
+    // lasers/missiles vs enemies
+    const hitEnemy=(e)=>{ e.hp--; if(e.hp<=0){ score+=10; SFX && SFX.boom(); enemies.splice(enemies.indexOf(e),1); UI.score.textContent=score; } };
+    for(let i=enemies.length-1;i>=0;i--){ const e=enemies[i];
+      for(let j=lasers.length-1;j>=0;j--){ const b=lasers[j]; if(b.x>e.x-22 && b.x<e.x+22 && b.y>e.y-18 && b.y<e.y+18){ lasers.splice(j,1); hitEnemy(e); break; } }
+      for(let k=missiles.length-1;k>=0;k--){ const m=missiles[k]; if(m.x>e.x-24 && m.x<e.x+24 && m.y>e.y-20 && m.y<e.y+20){ missiles.splice(k,1); e.hp=0; hitEnemy(e); break; } }
+    }
+
+    // round clear
+    if(enemies.length===0) nextRound();
+  }
+
+  function draw(){ X.clearRect(0,0,C.width,C.height); drawStars(); if(player) drawPlayer();
+    // render shots
+    X.save(); X.shadowColor='#99e9ff'; X.shadowBlur=12; X.fillStyle='#ccf5ff'; for(const b of lasers){ X.fillRect(b.x-2,b.y-22,4,22); } X.restore();
+    drawMissiles(); drawEnemyShots();
+    // enemies
+    for(const e of enemies) drawEnemy(e);
+  }
+
+  function loop(now){ const dt = now - last; last = now; if(playing) update(dt); draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
